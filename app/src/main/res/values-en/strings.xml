@@ -246,4 +246,15 @@
     <string name="file_picker_unavailable">The device has no system file picker. Grant the app file access to continue.</string>
     <string name="grant_access">Grant access</string>
     <string name="storage_access_not_granted">File access was not granted</string>
+    <string name="hosts_enable_setting">Local hosts (DNS)</string>
+    <string name="hosts_enable_summary">Override domain IP addresses without root</string>
+    <string name="hosts_rules_setting">Hosts rules</string>
+    <string name="hosts_rules_hint">Format: IP domain (one per line, supports *.domain and # comments)</string>
+    <string name="hosts_rules_empty">No active rules</string>
+    <string name="hosts_rules_count">Active rules: %1$d</string>
+    <string name="block_quic_setting">Block QUIC (UDP:443)</string>
+    <string name="block_quic_summary">Forces YouTube and thumbnails to use TCP</string>
+    <string name="hosts_log_setting">DNS / hosts log</string>
+    <string name="hosts_log_summary">Show recent DNS queries and hosts matches</string>
+    <string name="hosts_log_empty">Log is empty. Connect VPN and open YouTube, then check again.</string>
 </resources>

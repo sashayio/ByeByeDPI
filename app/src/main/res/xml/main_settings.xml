@@ -52,6 +52,34 @@
             android:defaultValue="1.1.1.1" />
 
         <SwitchPreference
+            android:key="hosts_enable"
+            android:icon="@drawable/ic_dns"
+            android:title="@string/hosts_enable_setting"
+            android:summary="@string/hosts_enable_summary"
+            android:defaultValue="true" />
+
+        <EditTextPreference
+            android:key="hosts_rules"
+            android:icon="@drawable/ic_dns"
+            android:title="@string/hosts_rules_setting"
+            android:dialogMessage="@string/hosts_rules_hint"
+            android:defaultValue="142.250.197.46 i.ytimg.com" />
+
+        <SwitchPreference
+            android:key="block_quic"
+            android:icon="@drawable/ic_network"
+            android:title="@string/block_quic_setting"
+            android:summary="@string/block_quic_summary"
+            android:defaultValue="true" />
+
+        <Preference
+            android:key="hosts_log"
+            android:icon="@drawable/ic_dns"
+            android:title="@string/hosts_log_setting"
+            android:summary="@string/hosts_log_summary"
+            android:persistent="false" />
+
+        <SwitchPreference
             android:key="ipv6_enable"
             android:icon="@drawable/ic_network"
             android:title="@string/ipv6_setting"

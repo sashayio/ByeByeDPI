@@ -14,6 +14,7 @@ import android.os.Process
 import android.util.Log
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.activities.MainActivity
+import io.github.romanvht.byedpi.core.HostsResolver
 import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.receiver.ServiceActionReceiver
 import io.github.romanvht.byedpi.utility.*
@@ -116,7 +117,9 @@ class ByeDpiVpnService : VpnService() {
                 .addRoute("::", 0)
         }
 
-        if (configuration.dns.isNotBlank()) {
+        if (configuration.hostsEnabled && !HostsResolver.parse(configuration.hostsRules).isEmpty()) {
+            builder.addDnsServer("10.10.10.1")
+        } else if (configuration.dns.isNotBlank()) {
             builder.addDnsServer(configuration.dns)
         }
 

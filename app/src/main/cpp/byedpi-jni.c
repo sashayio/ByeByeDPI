@@ -9,6 +9,8 @@
 #include "main.h"
 
 extern int server_fd;
+volatile uint16_t local_dns_port = 0;
+volatile int block_quic = 0;
 static pthread_mutex_t proxy_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int proxy_started;
 static int proxy_running;
@@ -80,4 +82,16 @@ Java_io_github_romanvht_byedpi_core_ByeDpiProxy_jniStopProxy(__attribute__((unus
     int result = proxy_running && server_fd >= 0 ? shutdown(server_fd, SHUT_RDWR) : -1;
     pthread_mutex_unlock(&proxy_mutex);
     return result;
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_romanvht_byedpi_core_ByeDpiProxy_jniSetLocalDnsPort(
+        __attribute__((unused)) JNIEnv *env, __attribute__((unused)) jobject thiz, jint port) {
+    local_dns_port = (port > 0 && port <= 65535) ? (uint16_t) port : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_romanvht_byedpi_core_ByeDpiProxy_jniSetBlockQuic(
+        __attribute__((unused)) JNIEnv *env, __attribute__((unused)) jobject thiz, jboolean enabled) {
+    block_quic = enabled ? 1 : 0;
 }

@@ -246,4 +246,15 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+    <string name="hosts_enable_setting">Локальный hosts (DNS)</string>
+    <string name="hosts_enable_summary">Подмена IP-адресов доменов без root-прав</string>
+    <string name="hosts_rules_setting">Правила hosts</string>
+    <string name="hosts_rules_hint">Формат: IP домен (по одному на строку, поддерживается *.домен и # комментарии)</string>
+    <string name="hosts_rules_empty">Нет активных правил</string>
+    <string name="hosts_rules_count">Активных правил: %1$d</string>
+    <string name="block_quic_setting">Блокировать QUIC (UDP:443)</string>
+    <string name="block_quic_summary">Переводит YouTube и картинки на стабильный TCP</string>
+    <string name="hosts_log_setting">Лог DNS / hosts</string>
+    <string name="hosts_log_summary">Показать последние DNS-запросы и срабатывания hosts</string>
+    <string name="hosts_log_empty">Лог пуст. Подключите VPN и откройте YouTube, затем проверьте снова.</string>
 </resources>

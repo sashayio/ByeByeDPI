@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import io.github.romanvht.byedpi.core.ByeDpiProxyCmdPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyUIPreferences
+import io.github.romanvht.byedpi.core.HostsResolver
 import io.github.romanvht.byedpi.data.Configuration
 import io.github.romanvht.byedpi.data.Mode
 import io.github.romanvht.byedpi.data.PrivateDnsState
@@ -59,6 +60,9 @@ internal class NativeEngine(
                 ipv6 = preferences.getBoolean("ipv6_enable", false),
                 appListType = preferences.getStringNotNull("applist_type", "disable"),
                 apps = preferences.getSelectedApps(),
+                hostsEnabled = preferences.getBoolean("hosts_enable", true),
+                hostsRules = preferences.getStringNotNull("hosts_rules", HostsResolver.DEFAULT_HOSTS_RULES),
+                blockQuic = preferences.getBoolean("block_quic", true),
             )
         }
 
@@ -212,6 +216,9 @@ internal class NativeEngine(
                 putBoolean(EngineProtocol.IPV6, configuration.ipv6)
                 putString(EngineProtocol.APP_LIST_TYPE, configuration.appListType)
                 putStringArray(EngineProtocol.APPS, configuration.apps.toTypedArray())
+                putBoolean(EngineProtocol.HOSTS_ENABLED, configuration.hostsEnabled)
+                putString(EngineProtocol.HOSTS_RULES, configuration.hostsRules)
+                putBoolean(EngineProtocol.BLOCK_QUIC, configuration.blockQuic)
             })
         }
         awaitStarted()

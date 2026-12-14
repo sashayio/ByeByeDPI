@@ -1,6 +1,7 @@
 package io.github.romanvht.byedpi.services
 
 import android.app.Service
+import android.net.VpnService
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -11,6 +12,8 @@ import android.os.Process
 import android.os.RemoteException
 import android.util.Log
 import io.github.romanvht.byedpi.core.ByeDpiProxy
+import io.github.romanvht.byedpi.core.HostsResolver
+import io.github.romanvht.byedpi.core.LocalDnsProxy
 import io.github.romanvht.byedpi.core.TProxyService
 import io.github.romanvht.byedpi.data.Configuration
 import kotlinx.coroutines.CancellationException
@@ -23,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -55,6 +59,7 @@ internal class NativeSession(
     private var nativeStarted = false
     private var state = EngineProtocol.STATE_IDLE
     private var proxy: ByeDpiProxy? = null
+    private var dnsProxy: LocalDnsProxy? = null
     private var proxyThread: Thread? = null
     private var tunnelThread: Thread? = null
     private var tunFd: ParcelFileDescriptor? = null
@@ -99,7 +104,11 @@ internal class NativeSession(
         thread(name = "NativeEngineStop") {
             try {
                 if (tunnelThread != null) TProxyService.stopTunnel()
+                proxy?.setLocalDnsPort(0)
+                proxy?.setBlockQuic(false)
                 proxy?.stopProxy()
+                dnsProxy?.stop()
+                dnsProxy = null
                 tunnelThread?.join()
                 proxyThread?.join()
                 tunFd?.close()
@@ -184,6 +193,9 @@ internal class NativeSession(
             data.getBoolean(EngineProtocol.IPV6),
             data.getString(EngineProtocol.APP_LIST_TYPE) ?: "disable",
             data.getStringArray(EngineProtocol.APPS)?.toList().orEmpty(),
+            data.getBoolean(EngineProtocol.HOSTS_ENABLED, false),
+            data.getString(EngineProtocol.HOSTS_RULES).orEmpty(),
+            data.getBoolean(EngineProtocol.BLOCK_QUIC, false),
         )
         state = EngineProtocol.STATE_STARTING
         reply(EngineProtocol.CONFIGURED)
@@ -203,6 +215,22 @@ internal class NativeSession(
             try {
                 val engine = withContext(Dispatchers.IO) { ByeDpiProxy() }
                 proxy = engine
+                val localDnsPort = if (createTunnel != null && config.hostsEnabled &&
+                    !HostsResolver.parse(config.hostsRules).isEmpty()
+                ) {
+                    val logFile = File(service.filesDir, "dns_hosts.log")
+                    val localDns = LocalDnsProxy(config.dns, config.hostsRules, logFile) { socket ->
+                        (service as? VpnService)?.protect(socket) ?: true
+                    }
+                    dnsProxy = localDns
+                    localDns.start().also { port ->
+                        Log.i(TAG, "Local DNS proxy started on port $port")
+                    }
+                } else {
+                    0
+                }
+                engine.setLocalDnsPort(localDnsPort)
+                engine.setBlockQuic(createTunnel != null && config.blockQuic)
                 proxyThread = runNative("ByeDPI") { engine.startProxy(config.args.toTypedArray()) }
                 withTimeout(START_TIMEOUT) { awaitProxy(config.host, config.port) }
                 createTunnel?.let { create ->

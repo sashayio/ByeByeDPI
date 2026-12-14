@@ -8,4 +8,7 @@ data class Configuration(
     val ipv6: Boolean = false,
     val appListType: String = "disable",
     val apps: List<String> = emptyList(),
+    val hostsEnabled: Boolean = false,
+    val hostsRules: String = "",
+    val blockQuic: Boolean = false,
 )

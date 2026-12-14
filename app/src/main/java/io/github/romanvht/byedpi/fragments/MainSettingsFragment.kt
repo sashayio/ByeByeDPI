@@ -3,6 +3,7 @@ package io.github.romanvht.byedpi.fragments
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
 import android.util.Log
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
@@ -10,10 +11,12 @@ import androidx.preference.*
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.BuildConfig
 import io.github.romanvht.byedpi.activities.TestActivity
+import io.github.romanvht.byedpi.core.HostsResolver
 import io.github.romanvht.byedpi.data.Mode
 import io.github.romanvht.byedpi.data.PrivateDnsState
 import io.github.romanvht.byedpi.utility.*
 import androidx.core.net.toUri
+import java.io.File
 
 class MainSettingsFragment : PreferenceFragmentCompat() {
     companion object {
@@ -31,6 +34,15 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         setEditTextPreferenceListener("byedpi_proxy_ip") { checkIp(it) }
         setEditTestPreferenceListenerPort("byedpi_proxy_port")
         setEditTextPreferenceListener("dns_ip") { it.isBlank() || checkNotLocalIp(it) }
+
+        findPreferenceNotNull<EditTextPreference>("hosts_rules").setOnBindEditTextListener { editText ->
+            editText.inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            editText.isSingleLine = false
+            editText.minLines = 4
+            editText.maxLines = 10
+        }
 
         findPreferenceNotNull<ListPreference>("language")
             .setOnPreferenceChangeListener { _, newValue ->
@@ -86,6 +98,12 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
                 true
             }
 
+        findPreferenceNotNull<Preference>("hosts_log")
+            .setOnPreferenceClickListener {
+                showHostsLogDialog()
+                true
+            }
+
         findPreferenceNotNull<Preference>("version").summary = BuildConfig.VERSION_NAME
         findPreferenceNotNull<Preference>("byedpi_version").summary = "0.17.3 (ba53229)"
 
@@ -110,6 +128,10 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         val dnsEdit = findPreferenceNotNull<EditTextPreference>("dns_ip")
         val privateDns = findPreferenceNotNull<Preference>("private_dns")
         val privateDnsState = PrivateDnsUtils.getState(requireContext())
+        val hostsEnable = findPreferenceNotNull<SwitchPreference>("hosts_enable")
+        val hostsRules = findPreferenceNotNull<EditTextPreference>("hosts_rules")
+        val blockQuic = findPreferenceNotNull<SwitchPreference>("block_quic")
+        val hostsLog = findPreferenceNotNull<Preference>("hosts_log")
         val ipv6 = findPreferenceNotNull<SwitchPreference>("ipv6_enable")
         val proxy = findPreferenceNotNull<PreferenceCategory>("byedpi_proxy_category")
 
@@ -138,9 +160,15 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         privateDns.summary = (privateDnsState as? PrivateDnsState.Configured)?.hostname
         privateDns.isVisible = mode == Mode.VPN && privateDnsState is PrivateDnsState.Configured
 
+        hostsRules.summary = hostsRulesSummary()
+
         when (mode) {
             Mode.VPN -> {
                 dns.isVisible = privateDnsState !is PrivateDnsState.Configured
+                hostsEnable.isVisible = privateDnsState !is PrivateDnsState.Configured
+                hostsRules.isVisible = hostsEnable.isVisible && hostsEnable.isChecked
+                blockQuic.isVisible = true
+                hostsLog.isVisible = hostsEnable.isVisible && hostsEnable.isChecked
                 ipv6.isVisible = true
 
                 when (applistType.value) {
@@ -162,6 +190,10 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
 
             Mode.Proxy -> {
                 dns.isVisible = false
+                hostsEnable.isVisible = false
+                hostsRules.isVisible = false
+                blockQuic.isVisible = false
+                hostsLog.isVisible = false
                 ipv6.isVisible = false
                 applistType.isVisible = false
                 selectedApps.isVisible = false
@@ -194,6 +226,34 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         val ip = sharedPreferences?.getStringNotNull("dns_ip", "1.1.1.1") ?: "1.1.1.1"
         val preset = dnsPresets.firstOrNull { it.first == ip } ?: return ip
         return if (preset.first.isBlank()) preset.second else "${preset.second} ($ip)"
+    }
+
+    private fun hostsRulesSummary(): String {
+        val raw = sharedPreferences?.getStringNotNull("hosts_rules", HostsResolver.DEFAULT_HOSTS_RULES)
+            ?: HostsResolver.DEFAULT_HOSTS_RULES
+        val activeLines = raw.lineSequence()
+            .map { it.substringBefore('#').trim() }
+            .filter { it.isNotEmpty() }
+            .toList()
+        return when (activeLines.size) {
+            0 -> getString(R.string.hosts_rules_empty)
+            1 -> activeLines.first()
+            else -> getString(R.string.hosts_rules_count, activeLines.size)
+        }
+    }
+
+    private fun showHostsLogDialog() {
+        val logFile = File(requireContext().filesDir, "dns_hosts.log")
+        val text = if (logFile.exists()) {
+            logFile.readText().ifBlank { getString(R.string.hosts_log_empty) }
+        } else {
+            getString(R.string.hosts_log_empty)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.hosts_log_setting)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showDnsDialog() {
